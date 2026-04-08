@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Спасибо за внимание | Проект QR-код</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            min-height: 100vh;
+            background: radial-gradient(circle at 20% 30%, #0a0f1e, #03060c);
+            font-family: 'Fira Mono', 'Courier New', monospace;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* сетка фона */
+        .grid-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0, 255, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 255, 255, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* анимированная линия сканирования (декоративная) */
+        .scan-line {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: rgba(0, 255, 255, 0.5);
+            box-shadow: 0 0 12px cyan;
+            animation: scan 8s linear infinite;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        @keyframes scan {
+            0% { top: -5%; }
+            50% { top: 105%; }
+            100% { top: -5%; }
+        }
+
+        .card {
+            position: relative;
+            z-index: 2;
+            max-width: 700px;
+            width: 100%;
+            background: rgba(10, 20, 30, 0.7);
+            backdrop-filter: blur(12px);
+            border-radius: 64px;
+            border: 1px solid rgba(0, 255, 255, 0.4);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.5), 0 0 30px rgba(0,255,255,0.2);
+            padding: 40px 30px 50px;
+            text-align: center;
+            transition: transform 0.3s;
+        }
+
+        .card:hover {
+            transform: scale(1.01);
+            border-color: cyan;
+            box-shadow: 0 0 40px rgba(0,255,255,0.3);
+        }
+
+        h1 {
+            font-size: 3.5rem;
+            font-weight: 500;
+            letter-spacing: 4px;
+            background: linear-gradient(135deg, #ffffff, #0ff, #0a8);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 0 8px rgba(0,255,255,0.5);
+            margin-bottom: 10px;
+        }
+
+        .sub {
+            color: #8aaaff;
+            font-size: 1rem;
+            margin-bottom: 40px;
+            border-bottom: 1px dashed rgba(0,255,255,0.4);
+            display: inline-block;
+            padding-bottom: 6px;
+        }
+
+        /* замена QR-кода – анимированная пиксельная матрица */
+        .matrix {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .qr-symbol {
+            background: rgba(0,0,0,0.6);
+            padding: 20px;
+            border-radius: 48px;
+            display: inline-block;
+            box-shadow: 0 0 0 4px rgba(0,255,255,0.3);
+        }
+
+        .pixel-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            background: white;
+            padding: 16px;
+            border-radius: 32px;
+        }
+
+        .pixel {
+            width: 28px;
+            height: 28px;
+            background: #000;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        .pixel.white {
+            background: #fff;
+        }
+
+        .pixel.cyan {
+            background: #0ff;
+            box-shadow: 0 0 6px cyan;
+        }
+
+        /* бегущая строка двоичного кода */
+        .binary-stream {
+            margin-top: 30px;
+            font-size: 0.9rem;
+            color: #0ff;
+            background: rgba(0,0,0,0.5);
+            padding: 12px 20px;
+            border-radius: 40px;
+            font-family: monospace;
+            letter-spacing: 2px;
+            overflow: hidden;
+            white-space: nowrap;
+        }
+
+        .binary-text {
+            display: inline-block;
+            animation: scroll 12s linear infinite;
+            padding-left: 100%;
+        }
+
+        @keyframes scroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-200%); }
+        }
+
+        .footer-thanks {
+            margin-top: 30px;
+            font-size: 0.8rem;
+            color: #5f8faa;
+        }
+
+        @media (max-width: 550px) {
+            .pixel { width: 18px; height: 18px; gap: 4px; }
+            h1 { font-size: 2.2rem; }
+            .pixel-grid { gap: 4px; padding: 12px; }
+        }
+    </style>
+</head>
+<body>
+<div class="grid-bg"></div>
+<div class="scan-line"></div>
+
+<div class="card">
+    <h1>СПАСИБО <span style="color:cyan;">ЗА ВНИМАНИЕ</span></h1>
+    <div class="sub">проект: QR-код от истории до внедрения</div>
+
+    <!-- вместо QR-кода – стилизованная матрица 7x7 с анимированными пикселями -->
+    <div class="matrix">
+        <div class="qr-symbol">
+            <div class="pixel-grid" id="pixelMatrix">
+                <!-- сгенерируется через JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- бегущая строка из 0 и 1 (имитация данных) -->
+    <div class="binary-stream">
+        <div class="binary-text">
+            01001001 00100000 01001100 01001111 01010110 01000101 00100000 01010001 01010010 00100000 01000011 01001111 01000100 01000101 01010011 00100000 01110100 01101000 01100001 01101110 01101011 00100000 01111001 01101111 01110101 00100001 00100000 
+            01010011 01010000 01000001 01010011 01001001 01000010 01001111 00100000 01011010 01000001 00100000 01010110 01001110 01001001 01001101 01000001 01001110 01001001 01000101 00100001 
+        </div>
+    </div>
+
+    <div class="footer-thanks">
+        ✦ завершено в рамках проекта по QR-кодам ✦
+    </div>
+</div>
+
+<script>
+    // Создаём анимированную матрицу 7x7, которая мерцает как QR-код
+    const container = document.getElementById('pixelMatrix');
+    const size = 7;
+    // Заранее зададим красивый узор, имитирующий угловые маркеры и случайные данные
+    // Будем обновлять каждые 400 мс, чтобы создать "жизнь"
+    function generatePattern() {
+        let pattern = Array(size).fill().map(() => Array(size).fill(0));
+        // угловые маркеры (как поисковые узоры)
+        // левый верхний угол
+        for (let i = 0; i < 3; i++) {
+            for (let j = 0; j < 3; j++) {
+                if (i === 0 || i === 2 || j === 0 || j === 2) pattern[i][j] = 1;
+            }
+        }
+        // правый верхний угол
+        for (let i = 0; i < 3; i++) {
+            for (let j = size-3; j < size; j++) {
+                if (i === 0 || i === 2 || j === size-3 || j === size-1) pattern[i][j] = 1;
+            }
+        }
+        // левый нижний угол
+        for (let i = size-3; i < size; i++) {
+            for (let j = 0; j < 3; j++) {
+                if (i === size-3 || i === size-1 || j === 0 || j === 2) pattern[i][j] = 1;
+            }
+        }
+        // заполним остальные случайными битами (но с сохранением баланса)
+        for (let i = 0; i < size; i++) {
+            for (let j = 0; j < size; j++) {
+                if (pattern[i][j] !== 1) {
+                    pattern[i][j] = Math.random() > 0.6 ? 1 : 0;
+                }
+            }
+        }
+        return pattern;
+    }
+
+    function drawMatrix() {
+        const pattern = generatePattern();
+        container.innerHTML = '';
+        for (let i = 0; i < size; i++) {
+            for (let j = 0; j < size; j++) {
+                const pixel = document.createElement('div');
+                pixel.classList.add('pixel');
+                if (pattern[i][j] === 1) {
+                    pixel.classList.add('cyan');
+                } else {
+                    pixel.classList.add('white');
+                }
+                container.appendChild(pixel);
+            }
+        }
+    }
+
+    // начальная отрисовка
+    drawMatrix();
+    // обновляем матрицу каждые 500 мс для эффекта "живого кода"
+    setInterval(drawMatrix, 500);
+</script>
+</body>
+</html>
